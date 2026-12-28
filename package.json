@@ -4,9 +4,10 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.25.0",
     "@fontsource-variable/inter": "^6.0.1",
+    "@gutenye/ocr-models": "^1.4.2",
     "@neondatabase/serverless": "^1.2.2",
+    "onnxruntime-web": "^1.31.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -21,8 +22,10 @@
     "vite": "^8.4.6"
   },
   "scripts": {
+    "ocr": "node scripts/copy-ocr.mjs",
+    "predev": "npm run ocr",
     "dev": "vite",
-    "build": "node scripts/db-setup.mjs && vite build",
+    "build": "node scripts/db-setup.mjs && npm run ocr && vite build",
     "typecheck": "tsc"
   }
 }

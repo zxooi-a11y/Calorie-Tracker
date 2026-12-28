@@ -59,26 +59,41 @@ const NUTRIENT_FIELDS = [
 ] as const;
 
 export type Draft = Record<string, string | number | null | undefined>;
+export type Basis = "100" | "serving";
 
-/** Create or edit a food. All nutrients are per 100 g or ml. */
-export function FoodForm({ initial, onSaved, onDeleted }: { initial?: Draft; onSaved: (f: Food) => void; onDeleted?: () => void }) {
+/** Values typed per serving, restated per 100 g or ml, which is how foods are stored. */
+function toPer100(food: Draft): Draft {
+  const size = Number(food.serving_g);
+  const out: Draft = { ...food, serving_label: food.serving_label || "1 serving", serving_kcal: food.kcal_100 };
+  for (const key of ["kcal_100", ...NUTRIENT_FIELDS.map(([k]) => k)]) {
+    const value = food[key];
+    out[key] = value === null || value === undefined || value === "" ? null : Math.round((Number(value) / size) * 10000) / 100;
+  }
+  return out;
+}
+
+/** Create or edit a food. `per` says what the numbers shown refer to; `doubt` lists fields to highlight. */
+export function FoodForm({ initial, per: firstPer = "100", doubt = [], onSaved, onDeleted }: { initial?: Draft; per?: Basis; doubt?: string[]; onSaved: (f: Food) => void; onDeleted?: () => void }) {
   const [food, setFood] = useState<Draft>(initial ?? { unit: "g" });
+  const [per, setPer] = useState<Basis>(firstPer);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const set = (key: string) => (value: string) => setFood((f) => {
     const next = { ...f, [key]: value };
     // A changed calorie or serving figure replaces the published per-serving value.
-    if (key === "kcal_100" || key === "serving_g") next.serving_kcal = null;
+    if (per === "100" && (key === "kcal_100" || key === "serving_g")) next.serving_kcal = null;
     return next;
   });
   const v = (key: string) => food[key] ?? "";
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
+    if (per === "serving" && !(Number(food.serving_g) > 0)) return setError(`Enter the serving size in ${v("unit") || "g"}.`);
+    const body = per === "serving" ? toPer100(food) : food;
     setBusy(true);
     setError("");
     try {
-      onSaved(await api<Food>(food.id ? "PUT" : "POST", "foods", food));
+      onSaved(await api<Food>(food.id ? "PUT" : "POST", "foods", body));
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
@@ -107,13 +122,19 @@ export function FoodForm({ initial, onSaved, onDeleted }: { initial?: Draft; onS
             <option value="ml">millilitres</option>
           </select>
         </Field>
-        <Field label="Serving size"><NumberInput value={v("serving_g")} onChange={set("serving_g")} /></Field>
+        <Field label="Serving size" doubt={doubt.includes("serving_g")}><NumberInput value={v("serving_g")} onChange={set("serving_g")} /></Field>
       </div>
-      <p className="muted">Per 100 {v("unit") || "g"}. Leave blank what you don't know.</p>
+      <Field label="The numbers below are">
+        <select value={per} onChange={(e) => setPer(e.target.value as Basis)}>
+          <option value="100">per 100 {v("unit") || "g"}</option>
+          <option value="serving">per serving</option>
+        </select>
+      </Field>
+      <p className="muted small">Leave blank what you don't know.</p>
       <div className="grid">
-        <Field label="Calories (kcal)"><NumberInput value={v("kcal_100")} onChange={set("kcal_100")} /></Field>
+        <Field label="Calories (kcal)" doubt={doubt.includes("kcal_100")}><NumberInput value={v("kcal_100")} onChange={set("kcal_100")} /></Field>
         {NUTRIENT_FIELDS.map(([key, label]) => (
-          <Field label={label} key={key}><NumberInput value={v(key)} onChange={set(key)} /></Field>
+          <Field label={label} key={key} doubt={doubt.includes(key)}><NumberInput value={v(key)} onChange={set(key)} /></Field>
         ))}
       </div>
       {error && <p className="error">{error}</p>}

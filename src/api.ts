@@ -30,7 +30,6 @@ export interface Item {
   fibre: number | null;
   sugar: number | null;
   sodium: number | null;
-  estimated: boolean;
 }
 export interface Entry {
   id: number;

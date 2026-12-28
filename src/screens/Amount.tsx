@@ -1,22 +1,22 @@
 import { useState } from "react";
 import { api, type Food } from "../api";
+import { canServe as servable, canWeigh as weighable, portion, type Mode } from "../meal";
 import { round } from "../util";
 import { Field, NumberInput } from "../ui";
 import { describe, SOURCE } from "./Foods";
 
 /** How much of a food was eaten: by serving or by weight. */
 export default function Amount({ food, day, onSaved, onEdit }: { food: Food; day: string; onSaved: () => void; onEdit: () => void }) {
-  const canServe = food.serving_kcal !== null || (food.serving_g !== null && food.kcal_100 !== null);
-  const canWeigh = food.kcal_100 !== null;
-  const [mode, setMode] = useState<"servings" | "grams">(canServe ? "servings" : "grams");
+  const canServe = servable(food);
+  const canWeigh = weighable(food);
+  const [mode, setMode] = useState<Mode>(canServe ? "servings" : "grams");
   const [amount, setAmount] = useState(canServe ? "1" : "100");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   const n = Number(amount) || 0;
-  const grams = mode === "grams" ? n : food.serving_g !== null ? food.serving_g * n : null;
-  const kcal = mode === "servings" && food.serving_kcal !== null ? food.serving_kcal * n : grams !== null && food.kcal_100 !== null ? (food.kcal_100 * grams) / 100 : null;
-  const macro = (per100: number | null) => (per100 === null || grams === null ? "–" : `${round((per100 * grams) / 100)} g`);
+  const { kcal, protein, carbs, fat } = portion(food, mode, n);
+  const macro = (value: number | null) => (value === null ? "–" : `${round(value)} g`);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -47,9 +47,9 @@ export default function Amount({ food, day, onSaved, onEdit }: { food: Food; day
       </Field>
       <div className="preview">
         <span><b>{kcal === null ? "–" : round(kcal)}</b>kcal</span>
-        <span><b>{macro(food.protein_100)}</b>protein</span>
-        <span><b>{macro(food.carbs_100)}</b>carbs</span>
-        <span><b>{macro(food.fat_100)}</b>fat</span>
+        <span><b>{macro(protein)}</b>protein</span>
+        <span><b>{macro(carbs)}</b>carbs</span>
+        <span><b>{macro(fat)}</b>fat</span>
       </div>
       {error && <p className="error">{error}</p>}
       <button className="primary" disabled={busy || n <= 0 || kcal === null}>Add to diary</button>

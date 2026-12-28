@@ -62,8 +62,8 @@ export function Sheet({ title, onClose, onBack, children }: { title: string; onC
   );
 }
 
-export function Field({ label, children }: { label: string; children: ReactNode }) {
-  return <label className="field"><span>{label}</span>{children}</label>;
+export function Field({ label, doubt, children }: { label: string; doubt?: boolean; children: ReactNode }) {
+  return <label className={doubt ? "field doubt" : "field"}><span>{label}</span>{children}</label>;
 }
 
 export function NumberInput({ value, onChange, placeholder }: { value: string | number; onChange: (v: string) => void; placeholder?: string }) {

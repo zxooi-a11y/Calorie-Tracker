@@ -1,14 +1,12 @@
 # Macros
 
-A phone-first calorie and macro diary: React and Vite, Vercel functions, Neon Postgres, Claude for photo scans.
+A phone-first calorie and macro diary: React and Vite, Vercel functions, Neon Postgres. Nutrition labels are read on the device with PaddleOCR; no AI service or API key is used.
 
 ## Settings (Vercel environment variables)
 
 | Name | Needed for |
 |---|---|
 | `DATABASE_URL` | Everything. Neon connection string. |
-| `ANTHROPIC_API_KEY` | Meal and label scanning. Without it the rest of the app works. |
-| `ANTHROPIC_MODEL` | Optional. Defaults to `claude-opus-5-6`. |
 | `APP_KEY` | Optional. Fixes the passcode; otherwise you choose one on first visit. |
 
 To reset a forgotten passcode, delete the `passcode` and `auth_fails` rows from the `app_settings` table.
@@ -28,6 +26,14 @@ DATABASE_URL=postgres://localhost/macros npm run dev
 ```
 
 `npm run build` runs the database setup, which creates missing tables and imports new food rows without overwriting anything.
+
+## Label reading
+
+The photo never leaves the phone. `src/ocr/worker.ts` runs two PaddleOCR (PP-OCRv4) models with ONNX Runtime in a background thread, and `src/ocr/parse.ts` turns the text into label values (English and Malay row names). `scripts/copy-ocr.mjs` copies the models from `node_modules` into `public/ocr` at build time, and Vite bundles the engine. Together they are about 30 MB (less over the wire) and are downloaded on the first scan.
+
+The reader makes mistakes, more on curved, tilted or blurry packets, so every value is shown for checking before it is saved. It reads text only: it cannot tell what food is in a meal photo, so meals are logged from a typed description.
+
+Licences: PaddleOCR models, Apache 2.0; ONNX Runtime, MIT.
 
 ## Food data
 

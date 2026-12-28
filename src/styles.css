@@ -24,6 +24,7 @@ input:focus, select:focus, textarea:focus, button:focus-visible { outline:2px so
 form, .sheet .body { display:flex; flex-direction:column; gap:12px; }
 .field { display:flex; flex-direction:column; gap:5px; }
 .field > span { font-size:13px; font-weight:600; color:var(--muted); }
+.field.doubt input { border-color:#e0a100; background:#fff6e0; }
 .row { display:flex; gap:10px; align-items:center; } .grow { flex:1; }
 .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; align-items:end; }
 .grid.three { grid-template-columns:1fr 1fr 1fr; }

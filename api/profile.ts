@@ -2,12 +2,11 @@ import { query } from "./_lib/db.js";
 import { fail, num, param, route } from "./_lib/http.js";
 
 async function read() {
-  const [[goals], [profile], [ai]] = await Promise.all([
+  const [[goals], [profile]] = await Promise.all([
     query("SELECT calories, protein, carbs, fat FROM goals WHERE id = 1"),
     query("SELECT value FROM app_settings WHERE key = 'profile'"),
-    Promise.resolve([Boolean(process.env.ANTHROPIC_API_KEY)]),
   ]);
-  return { goals, profile: profile ? JSON.parse(profile.value) : null, ai };
+  return { goals, profile: profile ? JSON.parse(profile.value) : null };
 }
 
 export default route({

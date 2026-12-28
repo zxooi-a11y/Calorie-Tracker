@@ -1,6 +1,6 @@
 # Calorie tracker: development plan
 
-Status: first version built. Differences from this plan: the passcode is chosen on first visit, photos stay in the database, the region is unchanged, and missing macros are left blank for now. See README.md.
+Status: first version built. Differences from this plan: the passcode is chosen on first visit, photos stay in the database, the region is unchanged, and missing macros are left blank for now. Later change: no AI service. Labels are read on the device with PaddleOCR, and meals are logged from a typed description; the photo is only kept with the entry. See README.md.
 
 ## 1. What it does
 

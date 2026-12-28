@@ -139,7 +139,6 @@ export default function Home({ day, setDay, version, changed }: {
                   {unknown(entry.items, macro.key) === entry.items.length ? "–" : `${round(total(entry.items, macro.key))}g`}
                 </span>
               ))}
-              {entry.items.some((i) => i.estimated) && <span className="muted">~ estimate</span>}
             </span>
           </span>
         </button>
@@ -156,7 +155,6 @@ export default function Home({ day, setDay, version, changed }: {
                   <small>
                     {item.servings ? `${item.servings} serving${item.servings === 1 ? "" : "s"}` : item.grams ? `${round(item.grams)} g` : ""}
                     {" · "}P {item.protein === null ? "–" : round(item.protein)} · C {item.carbs === null ? "–" : round(item.carbs)} · F {item.fat === null ? "–" : round(item.fat)}
-                    {item.estimated && " · ~ estimate"}
                   </small>
                 </span>
                 <b>{round(item.kcal)} kcal</b>

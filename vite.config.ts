@@ -30,4 +30,8 @@ function api(): Plugin {
   };
 }
 
-export default defineConfig({ plugins: [react(), api()] });
+export default defineConfig({
+  plugins: [react(), api()],
+  worker: { format: "es" }, // the label reader runs in a module worker
+  optimizeDeps: { include: ["onnxruntime-web/wasm"] },
+});

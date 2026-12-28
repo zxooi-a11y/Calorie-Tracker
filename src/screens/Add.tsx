@@ -4,7 +4,7 @@ import { round } from "../util";
 import { Field, Icon, NumberInput, Sheet } from "../ui";
 import { FoodForm, FoodSearch } from "./Foods";
 import Amount from "./Amount";
-import { ScanLabel, ScanMeal } from "./Scan";
+import { LogMeal, ScanLabel } from "./Scan";
 
 type Step =
   | { name: "menu" }
@@ -16,7 +16,7 @@ type Step =
   | { name: "recipes" }
   | { name: "manual" };
 
-const TITLES = { menu: "Add food", meal: "Scan a meal", label: "Scan a label", search: "Search foods", amount: "How much?", edit: "Edit food", recipes: "Recipes", manual: "Enter manually" };
+const TITLES = { menu: "Add food", meal: "Log a meal", label: "Scan a label", search: "Search foods", amount: "How much?", edit: "Edit food", recipes: "Recipes", manual: "Enter manually" };
 
 export default function Add({ day, onClose, onSaved }: { day: string; onClose: () => void; onSaved: () => void }) {
   const [step, setStep] = useState<Step>({ name: "menu" });
@@ -27,14 +27,14 @@ export default function Add({ day, onClose, onSaved }: { day: string; onClose: (
     <Sheet title={TITLES[step.name]} onClose={onClose} onBack={back}>
       {step.name === "menu" && (
         <div className="menu">
-          <button onClick={() => setStep({ name: "meal" })}><Icon name="camera" size={28} />Scan a meal</button>
+          <button onClick={() => setStep({ name: "meal" })}><Icon name="camera" size={28} />Log a meal</button>
           <button onClick={() => setStep({ name: "label" })}><Icon name="label" size={28} />Scan a label</button>
           <button onClick={() => setStep({ name: "search" })}><Icon name="search" size={28} />Search foods</button>
           <button onClick={() => setStep({ name: "recipes" })}><Icon name="book" size={28} />Recipes</button>
           <button onClick={() => setStep({ name: "manual" })}><Icon name="pen" size={28} />Enter manually</button>
         </div>
       )}
-      {step.name === "meal" && <ScanMeal day={day} onSaved={onSaved} />}
+      {step.name === "meal" && <LogMeal day={day} onSaved={onSaved} />}
       {step.name === "label" && <ScanLabel onSaved={(food) => setStep({ name: "amount", food })} />}
       {step.name === "search" && <FoodSearch onPick={(food) => setStep({ name: "amount", food })} />}
       {step.name === "amount" && <Amount food={step.food} day={day} onSaved={onSaved} onEdit={() => setStep({ name: "edit", food: step.food })} />}
