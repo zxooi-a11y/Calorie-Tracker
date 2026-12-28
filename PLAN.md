@@ -1,6 +1,6 @@
 # Calorie tracker: development plan
 
-Status: proposal. Nothing below is built yet.
+Status: first version built. Differences from this plan: the passcode is chosen on first visit, photos stay in the database, the region is unchanged, and missing macros are left blank for now. See README.md.
 
 ## 1. What it does
 
