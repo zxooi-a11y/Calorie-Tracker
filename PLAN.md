@@ -80,24 +80,39 @@ Alternative: take measured values from the Ministry of Health's [MyFCD database]
 
 ## 5. Calorie and macro calculator
 
-Inputs: sex, age, height, weight, activity level, goal, and optionally body fat %.
+Modelled on [calculator.net's macro calculator](https://www.calculator.net/macro-calculator.html).
+
+**Inputs:** age (18 to 80), sex, height, weight (metric or US), activity, goal, and under settings the formula and body fat %.
 
 **Resting energy (BMR)**, with weight in kg, height in cm and age in years:
 - Mifflin-St Jeor (default): `10w + 6.25h − 5a + 5` (men), `− 161` instead of `+ 5` (women)
-- Revised Harris-Benedict: `13.397w + 4.799h − 5.677a + 88.362` (men), `9.247w + 3.098h − 4.330a + 447.593` (women)
 - Katch-McArdle, when body fat is known: `370 + 21.6 × lean mass in kg`
 
-**Daily burn:** BMR × activity (1.2, 1.375, 1.55, 1.725 or 1.9).
+**Daily burn:** BMR × activity
 
-| Goal | Starting calories | Protein |
-|---|---|---|
-| Lose weight | Burn − 250 to 500 | 1.8 g per kg |
-| Maintain | Burn | 1.4 g per kg |
-| Build muscle | Burn + 200 to 300 | 1.8 g per kg |
+| Activity | Factor |
+|---|---|
+| Sedentary: little or no exercise | 1.2 |
+| Light: exercise 1 to 3 times a week | 1.375 |
+| Moderate: exercise 4 to 5 times a week (default) | 1.465 |
+| Active: daily, or intense 3 to 4 times a week | 1.55 |
+| Very active: intense 6 to 7 times a week | 1.725 |
+| Extra active: very intense daily, or a physical job | 1.9 |
 
-Fat starts at 25 to 30% of calories and carbs take the rest. These are editable defaults, not medical advice. The app warns below 1,500 kcal (men) or 1,200 kcal (women).
+**Goal:** maintain, or lose or gain 0.25, 0.5 or 1 kg a week, which is 250, 500 or 1,000 kcal below or above the daily burn. Building muscle uses the gain options.
 
-The calculator.net page itself was not reachable while writing this. Its exact options and presets still need to be matched.
+**Diet presets**, as shares of calories, plus a "create your own" option:
+
+| Preset | Protein | Carbs | Fat |
+|---|---|---|---|
+| Balanced | 25% | 50% | 25% |
+| Low fat | 27.5% | 52.5% | 20% |
+| Low carb | 30% | 40% | 30% |
+| High protein | 35% | 42.5% | 22.5% |
+
+**One intended difference:** calculator.net converts with 4.1, 3.75 and 8.8 kcal per gram. The app uses 4, 4 and 9, as food labels do, so hitting every macro goal also hits the calorie goal. For a 2,415 kcal balanced plan that gives 151 / 302 / 67 g, against the site's 147 / 322 / 69 g.
+
+The app warns on the 1 kg a week loss option, and below 1,500 kcal (men) or 1,200 kcal (women). These are estimates, not medical advice.
 
 ## 6. Technology
 
