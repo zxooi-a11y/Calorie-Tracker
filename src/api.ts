@@ -1,5 +1,11 @@
+export interface User {
+  id: number;
+  username: string;
+  is_owner: boolean;
+}
 export interface Food {
   id: number;
+  base_id: number | null; // set on your own edit of a built-in food
   name: string;
   name_alt: string | null;
   brand: string | null;
@@ -67,7 +73,7 @@ export async function api<T = any>(method: string, path: string, body?: unknown)
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    if (response.status === 401 && path !== "auth") window.dispatchEvent(new Event("locked"));
+    if (response.status === 401 && path !== "auth") window.dispatchEvent(new Event("signed-out"));
     throw new Error(data.error || "Something went wrong. Try again.");
   }
   return data as T;

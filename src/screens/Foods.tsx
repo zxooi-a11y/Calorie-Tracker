@@ -43,7 +43,7 @@ export function FoodSearch({ onPick, mineOnly = false }: { onPick: (f: Food) => 
               <span>
                 <b>{f.name}</b>
                 <small>{[f.name_alt, f.brand].filter(Boolean).join(" · ")}</small>
-                <small>{describe(f)} · {SOURCE[f.source]}{f.protein_100 === null ? " · no macros" : ""}</small>
+                <small>{describe(f)} · {SOURCE[f.source]}{f.base_id ? ", your edit" : ""}{f.protein_100 === null ? " · no macros" : ""}</small>
               </span>
             </button>
           </li>

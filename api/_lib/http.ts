@@ -24,24 +24,34 @@ export const fail = (status: number, message: string): never => {
 
 export const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
-export async function signedIn(req: Req) {
+export interface User { id: number; username: string; is_owner: boolean }
+
+async function signedIn(req: Req): Promise<User | null> {
   const token = req.headers["x-app-token"];
-  if (typeof token !== "string" || !token) return false;
-  const rows = await query("SELECT 1 FROM sessions WHERE token_hash = $1", [sha(token)]);
-  return rows.length > 0;
+  if (typeof token !== "string" || !token) return null;
+  const [user] = await query<User>(
+    "SELECT u.id, u.username, u.is_owner FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = $1",
+    [sha(token)],
+  );
+  return user ?? null;
 }
 
-type Handler = (req: Req, res: Res) => Promise<unknown>;
+type Handler = (req: Req, user: User) => Promise<unknown>;
 
-/** Wraps a route: JSON errors, no caching, and (unless open) a signed-in session. */
-export function route(methods: Record<string, Handler>, { open = false } = {}) {
+/**
+ * Wraps a route: JSON errors, no caching, and a signed-in user. Every handler must limit what it reads
+ * and writes to that user. An `open` route also runs signed out, where `user` is null.
+ */
+export function route(methods: Record<string, Handler>, { open = false, ownerOnly = false } = {}) {
   return async (req: Req, res: Res) => {
     res.setHeader("Cache-Control", "no-store");
     try {
       const handler = methods[req.method || "GET"];
       if (!handler) return res.status(405).json({ error: "method not allowed" });
-      if (!open && !(await signedIn(req))) return res.status(401).json({ error: "locked" });
-      const data = await handler(req, res);
+      const user = await signedIn(req);
+      if (!open && !user) return res.status(401).json({ error: "signed out" });
+      if (ownerOnly && !user?.is_owner) return res.status(403).json({ error: "Only the owner can do that." });
+      const data = await handler(req, user!);
       return res.status(200).json(data ?? { ok: true });
     } catch (e) {
       if (e instanceof HttpError) return res.status(e.status).json({ error: e.message });

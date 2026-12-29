@@ -1,5 +1,21 @@
-CREATE TABLE IF NOT EXISTS app_settings (key text PRIMARY KEY, value text NOT NULL);
+CREATE TABLE IF NOT EXISTS users (
+  id serial PRIMARY KEY,
+  username text NOT NULL UNIQUE,   -- lower case
+  password_hash text NOT NULL,
+  is_owner boolean NOT NULL DEFAULT false,   -- the first account: invites and manages the others
+  calories integer NOT NULL DEFAULT 2200,
+  protein integer NOT NULL DEFAULT 150,
+  carbs integer NOT NULL DEFAULT 250,
+  fat integer NOT NULL DEFAULT 70,
+  profile text,                    -- the calculator's last inputs, as JSON
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS users_one_owner ON users (is_owner) WHERE is_owner;
 CREATE TABLE IF NOT EXISTS sessions (token_hash text PRIMARY KEY, created_at timestamptz NOT NULL DEFAULT now());
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS user_id integer REFERENCES users (id) ON DELETE CASCADE;
+-- Each invite works once. Only a hash of the code is kept.
+CREATE TABLE IF NOT EXISTS invites (code_hash text PRIMARY KEY, expires_at timestamptz NOT NULL);
+CREATE TABLE IF NOT EXISTS auth_fails (who text PRIMARY KEY, count integer NOT NULL, since timestamptz NOT NULL DEFAULT now());
 
 CREATE TABLE IF NOT EXISTS foods (
   id serial PRIMARY KEY,
@@ -25,9 +41,11 @@ CREATE TABLE IF NOT EXISTS foods (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE TABLE IF NOT EXISTS goals (id integer PRIMARY KEY, calories integer NOT NULL, protein integer NOT NULL, carbs integer NOT NULL, fat integer NOT NULL);
-INSERT INTO goals (id, calories, protein, carbs, fat)
-  SELECT 1, 2200, 150, 250, 70 WHERE NOT EXISTS (SELECT 1 FROM goals WHERE id = 1);
+-- owner_id NULL is a built-in food that everyone sees. A person's own foods carry their id.
+-- Editing a built-in food makes their own copy, and base_id says which food it stands in for.
+ALTER TABLE foods ADD COLUMN IF NOT EXISTS owner_id integer REFERENCES users (id) ON DELETE CASCADE;
+ALTER TABLE foods ADD COLUMN IF NOT EXISTS base_id integer REFERENCES foods (id) ON DELETE CASCADE;
+CREATE UNIQUE INDEX IF NOT EXISTS foods_override ON foods (owner_id, base_id) WHERE base_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS entries (
   id serial PRIMARY KEY,
@@ -36,7 +54,8 @@ CREATE TABLE IF NOT EXISTS entries (
   photo text,
   created_at timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS entries_day ON entries (day);
+ALTER TABLE entries ADD COLUMN IF NOT EXISTS user_id integer REFERENCES users (id) ON DELETE CASCADE;
+CREATE INDEX IF NOT EXISTS entries_user_day ON entries (user_id, day);
 
 -- Each item keeps its own copy of the numbers, so editing a food does not rewrite past days.
 CREATE TABLE IF NOT EXISTS entry_items (
@@ -63,6 +82,7 @@ CREATE TABLE IF NOT EXISTS recipes (
   servings real NOT NULL DEFAULT 1,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE recipes ADD COLUMN IF NOT EXISTS user_id integer REFERENCES users (id) ON DELETE CASCADE;
 CREATE TABLE IF NOT EXISTS recipe_items (
   id serial PRIMARY KEY,
   recipe_id integer NOT NULL REFERENCES recipes (id) ON DELETE CASCADE,

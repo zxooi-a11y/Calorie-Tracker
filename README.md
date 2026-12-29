@@ -7,9 +7,15 @@ A phone-first calorie and macro diary: React and Vite, Vercel functions, Neon Po
 | Name | Needed for |
 |---|---|
 | `DATABASE_URL` | Everything. Neon connection string. |
-| `APP_KEY` | Optional. Fixes the passcode; otherwise you choose one on first visit. |
+| `APP_KEY` | Optional. A setup key that creating the first account then asks for. |
 
-To reset a forgotten passcode, delete the `passcode` and `auth_fails` rows from the `app_settings` table.
+## Accounts
+
+People sign in with a username and password. The first account created becomes the owner. The owner makes single-use invite links under Profile, People, and can reset a password or remove an account there. There is no email, so nothing is reset by email.
+
+Each person has their own diary, goals, recipes and foods. The built-in food lists are shared. Editing a built-in food saves a personal copy that only the editor sees.
+
+If the owner forgets their password, a new hash (`salt:scrypt`, see `api/_lib/password.ts`) has to be written to their row in the `users` table. Deleting the row instead would delete their data.
 
 ## Local development
 

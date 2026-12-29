@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
-import { api, setToken, type Food, type Goals, type Recipe } from "../api";
+import { api, setToken, type Food, type Goals, type Recipe, type User } from "../api";
 import { ACTIVITY, calculate, DEFAULT_PROFILE, GOALS, PRESETS, type Profile as ProfileData } from "../calc";
 import { isoDay, round } from "../util";
 import { Field, Icon, NumberInput, Sheet } from "../ui";
+import { ChangePassword, People } from "./Account";
 import { FoodForm, FoodSearch } from "./Foods";
 
-type Open = "" | "goals" | "calculator" | "foods" | "recipes";
+type Open = "" | "goals" | "calculator" | "foods" | "recipes" | "password" | "people";
 
-export default function Profile({ changed }: { changed: () => void }) {
+export default function Profile({ user, changed }: { user: User; changed: () => void }) {
   const [open, setOpen] = useState<Open>("");
   const [saved, setSaved] = useState<{ goals: Goals; profile: ProfileData | null }>();
   const [error, setError] = useState("");
@@ -39,7 +40,7 @@ export default function Profile({ changed }: { changed: () => void }) {
   const g = saved?.goals;
   return (
     <>
-      <header className="top"><h1>Profile</h1></header>
+      <header className="top"><h1>Profile</h1><span className="muted">{user.username}</span></header>
       {error && <p className="error">{error}</p>}
       {g && (
         <section className="card summary">
@@ -53,7 +54,9 @@ export default function Profile({ changed }: { changed: () => void }) {
         <button onClick={() => setOpen("foods")}>My foods<Icon name="right" size={18} /></button>
         <button onClick={() => setOpen("recipes")}>Recipes<Icon name="right" size={18} /></button>
         <button onClick={exportData}>Export my data<Icon name="right" size={18} /></button>
-        <button onClick={signOut}>Lock this device<Icon name="right" size={18} /></button>
+        {user.is_owner && <button onClick={() => setOpen("people")}>People<Icon name="right" size={18} /></button>}
+        <button onClick={() => setOpen("password")}>Change password<Icon name="right" size={18} /></button>
+        <button onClick={signOut}>Sign out<Icon name="right" size={18} /></button>
       </div>
       <p className="muted small">Food data: Bank Kalori Makanan dan Minuman, Ministry of Health Malaysia; Open-Food-Calories (MIT).</p>
 
@@ -61,6 +64,8 @@ export default function Profile({ changed }: { changed: () => void }) {
       {open === "calculator" && saved && <Calculator profile={saved.profile} onClose={() => setOpen("")} onSaved={done} />}
       {open === "foods" && <MyFoods onClose={() => { setOpen(""); changed(); }} />}
       {open === "recipes" && <Recipes onClose={() => setOpen("")} />}
+      {open === "password" && <ChangePassword username={user.username} onClose={() => setOpen("")} />}
+      {open === "people" && <People onClose={() => setOpen("")} />}
     </>
   );
 }
@@ -205,7 +210,7 @@ function MyFoods({ onClose }: { onClose: () => void }) {
       ) : (
         <>
           <button className="primary" onClick={() => setEditing("new")}><Icon name="plus" /> New food</button>
-          <p className="muted small">Foods you create, scan or edit. Edit any other food from search to fill its gaps.</p>
+          <p className="muted small">Foods you create, scan or edit. Only you see them. Edit any other food from search to fill its gaps.</p>
           <FoodSearch mineOnly onPick={setEditing} />
         </>
       )}

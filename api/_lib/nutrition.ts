@@ -1,4 +1,5 @@
 import { query } from "./db.js";
+import { findFood } from "./foods.js";
 import { fail, num, text } from "./http.js";
 
 export const NUTRIENTS = ["protein", "carbs", "fat", "fibre", "sugar", "sodium"] as const;
@@ -18,12 +19,12 @@ export interface Item {
 }
 
 /** Turn what the client asked to log into stored numbers. With a foodId the database is authoritative. */
-export async function buildItem(input: any): Promise<Item> {
+export async function buildItem(input: any, userId: number): Promise<Item> {
   const grams = num(input.grams, 20000);
   const servings = num(input.servings, 100);
 
   if (input.foodId) {
-    const [food] = await query("SELECT * FROM foods WHERE id = $1", [Number(input.foodId)]);
+    const food = await findFood(Number(input.foodId), userId);
     if (!food) fail(400, "That food no longer exists.");
     const byServing = servings !== null && servings > 0;
     const weight = byServing ? (food.serving_g === null ? null : food.serving_g * servings!) : grams;
@@ -50,13 +51,13 @@ export async function buildItem(input: any): Promise<Item> {
   return item;
 }
 
-export async function recipeItems(recipeId: number, servings: number): Promise<{ name: string; items: Item[] }> {
-  const [recipe] = await query("SELECT * FROM recipes WHERE id = $1", [recipeId]);
+export async function recipeItems(recipeId: number, servings: number, userId: number): Promise<{ name: string; items: Item[] }> {
+  const [recipe] = await query("SELECT * FROM recipes WHERE id = $1 AND user_id = $2", [recipeId, userId]);
   if (!recipe) fail(404, "Recipe not found.");
   const parts = await query("SELECT food_id, grams FROM recipe_items WHERE recipe_id = $1 ORDER BY id", [recipeId]);
   const share = servings / recipe.servings;
   const items: Item[] = [];
-  for (const p of parts) items.push(await buildItem({ foodId: p.food_id, grams: p.grams * share }));
+  for (const p of parts) items.push(await buildItem({ foodId: p.food_id, grams: p.grams * share }, userId));
   return { name: recipe.name, items };
 }
 

@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, setToken } from "./api";
+import { api, setToken, type User } from "./api";
 import { isoDay } from "./util";
 import { Icon } from "./ui";
-import Lock from "./screens/Lock";
+import SignIn from "./screens/SignIn";
 import Home from "./screens/Home";
 import Profile from "./screens/Profile";
 import Add from "./screens/Add";
 
 export default function App() {
-  const [auth, setAuth] = useState<"checking" | "setup" | "locked" | "open">("checking");
+  const [auth, setAuth] = useState<{ user: User | null; needsOwner: boolean; setupKey: boolean }>(); // undefined while checking
   const [error, setError] = useState("");
   const [tab, setTab] = useState<"home" | "profile">("home");
   const [day, setDay] = useState(isoDay());
@@ -17,29 +17,28 @@ export default function App() {
 
   const check = useCallback(() => {
     setError("");
-    api<{ needsSetup: boolean; signedIn: boolean }>("GET", "auth")
-      .then((a) => setAuth(a.signedIn ? "open" : a.needsSetup ? "setup" : "locked"))
-      .catch((e) => setError(e.message));
+    api("GET", "auth").then(setAuth).catch((e) => setError(e.message));
   }, []);
 
   useEffect(() => {
     check();
-    const lock = () => { setToken(null); setAuth("locked"); setAdding(false); };
-    window.addEventListener("locked", lock);
-    return () => window.removeEventListener("locked", lock);
+    // The server no longer accepts this device's session.
+    const signedOut = () => { setToken(null); setAdding(false); setTab("home"); check(); };
+    window.addEventListener("signed-out", signedOut);
+    return () => window.removeEventListener("signed-out", signedOut);
   }, [check]);
 
-  if (auth === "checking") {
+  if (!auth) {
     return <main className="centre">{error ? <><p>{error}</p><button onClick={check}>Retry</button></> : <p className="muted">Loading…</p>}</main>;
   }
-  if (auth !== "open") return <Lock setup={auth === "setup"} onOpen={() => setAuth("open")} />;
+  if (!auth.user) return <SignIn needsOwner={auth.needsOwner} setupKey={auth.setupKey} onIn={check} />;
 
   return (
     <>
       <main>
         {tab === "home"
           ? <Home day={day} setDay={setDay} version={version} changed={() => setVersion((v) => v + 1)} />
-          : <Profile changed={() => setVersion((v) => v + 1)} />}
+          : <Profile user={auth.user} changed={() => setVersion((v) => v + 1)} />}
       </main>
       <nav>
         <button className={tab === "home" ? "on" : ""} onClick={() => setTab("home")}><Icon name="home" filled />Home</button>

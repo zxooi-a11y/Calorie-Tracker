@@ -25,6 +25,8 @@ form, .sheet .body { display:flex; flex-direction:column; gap:12px; }
 .field { display:flex; flex-direction:column; gap:5px; }
 .field > span { font-size:13px; font-weight:600; color:var(--muted); }
 .field.doubt input { border-color:#e0a100; background:#fff6e0; }
+.list button.chip { flex:none; border:1.5px solid var(--line); border-radius:10px; padding:6px 10px; font-size:13px; font-weight:600; }
+.secret { font-family:ui-monospace,monospace; font-size:16px; user-select:all; }
 .row { display:flex; gap:10px; align-items:center; } .grow { flex:1; }
 .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; align-items:end; }
 .grid.three { grid-template-columns:1fr 1fr 1fr; }
