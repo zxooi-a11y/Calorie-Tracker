@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, type Day, type Entry, type Item } from "../api";
 import { isoDay, round, shiftDay } from "../util";
 import { Icon, Ring, Sheet } from "../ui";
+import EditMeal from "./EditMeal";
 
 const MACROS = [
   { key: "protein", label: "Protein", color: "#e5533d", mark: "P" },
@@ -28,6 +29,7 @@ export default function Home({ day, setDay, version, changed }: {
   const [data, setData] = useState<Day & { day: string }>();
   const [error, setError] = useState("");
   const [open, setOpen] = useState<Entry>();
+  const [editing, setEditing] = useState(false);
   const [page, setPage] = useState(0);
   const today = isoDay();
 
@@ -128,7 +130,7 @@ export default function Home({ day, setDay, version, changed }: {
       <h2 className="section">Meals</h2>
       {entries.length === 0 && <p className="empty">{data?.day === day ? "Nothing logged. Tap + to add food." : "Loading…"}</p>}
       {entries.map((entry) => (
-        <button className="card meal" key={entry.id} onClick={() => setOpen(entry)}>
+        <button className="card meal" key={entry.id} onClick={() => { setEditing(false); setOpen(entry); }}>
           {entry.photo ? <img src={entry.photo} alt="" /> : <span className="thumb">{entry.name[0]?.toUpperCase()}</span>}
           <span className="info">
             <b>{entry.name}</b>
@@ -144,7 +146,12 @@ export default function Home({ day, setDay, version, changed }: {
         </button>
       ))}
 
-      {open && (
+      {open && editing && (
+        <Sheet title="Edit meal" onClose={() => setOpen(undefined)} onBack={() => setEditing(false)}>
+          <EditMeal entry={open} onSaved={() => { setOpen(undefined); changed(); }} />
+        </Sheet>
+      )}
+      {open && !editing && (
         <Sheet title={open.name} onClose={() => setOpen(undefined)}>
           {open.photo && <img className="full" src={open.photo} alt="" />}
           <ul className="list">
@@ -161,6 +168,7 @@ export default function Home({ day, setDay, version, changed }: {
               </li>
             ))}
           </ul>
+          <button className="primary" onClick={() => setEditing(true)}><Icon name="pen" /> Edit meal</button>
           <button className="danger" onClick={() => remove(open)}><Icon name="trash" /> Delete meal</button>
         </Sheet>
       )}

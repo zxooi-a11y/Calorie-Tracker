@@ -70,3 +70,16 @@ export async function insertItems(entryId: number, items: Item[]) {
     );
   }
 }
+
+/** Renames a meal and swaps its foods for `items`, in one statement so it cannot half happen. */
+export async function replaceEntry(entryId: number, name: string, items: Item[]) {
+  await query(
+    `WITH renamed AS (UPDATE entries SET name = $2 WHERE id = $1),
+          removed AS (DELETE FROM entry_items WHERE entry_id = $1)
+     INSERT INTO entry_items (entry_id, food_id, name, grams, servings, kcal, protein, carbs, fat, fibre, sugar, sodium)
+     SELECT $1, food_id, name, grams, servings, kcal, protein, carbs, fat, fibre, sugar, sodium
+     FROM jsonb_to_recordset($3::jsonb) AS t(food_id int, name text, grams real, servings real, kcal real,
+       protein real, carbs real, fat real, fibre real, sugar real, sodium real)`,
+    [entryId, name, JSON.stringify(items)],
+  );
+}

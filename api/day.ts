@@ -1,6 +1,6 @@
 import { query } from "./_lib/db.js";
 import { day, fail, num, param, photo, route, text } from "./_lib/http.js";
-import { buildItem, insertItems, recipeItems, type Item } from "./_lib/nutrition.js";
+import { buildItem, insertItems, NUTRIENTS, recipeItems, replaceEntry, type Item } from "./_lib/nutrition.js";
 
 const addDays = (d: string, n: number) => new Date(Date.parse(d) + n * 86400000).toISOString().slice(0, 10);
 
@@ -70,6 +70,34 @@ export default route({
     ]);
     await insertItems(entry.id, items);
     return { id: entry.id };
+  },
+
+  // Saves an edited meal. Rows with an id are foods already in it; any left out are removed.
+  PUT: async (req, user) => {
+    const id = Number(param(req, "id")) || fail(400, "bad id");
+    const b = req.body ?? {};
+    const [entry] = await query("SELECT id FROM entries WHERE id = $1 AND user_id = $2", [id, user.id]);
+    if (!entry) fail(404, "That meal no longer exists.");
+    if (!Array.isArray(b.items) || !b.items.length || b.items.length > 30) fail(400, "A meal needs 1 to 30 foods.");
+    const old = await query("SELECT id, food_id FROM entry_items WHERE entry_id = $1", [id]);
+    const items: Item[] = [];
+    for (const input of b.items) {
+      if (!input.id) {
+        items.push(await buildItem(input, user.id));
+        continue;
+      }
+      const before = old.find((o) => o.id === Number(input.id)) ?? fail(409, "This meal changed elsewhere. Close it and try again.");
+      const item: any = {
+        food_id: before.food_id,
+        name: text(input.name) || "Food",
+        grams: num(input.grams, 20000),
+        servings: num(input.servings, 100),
+        kcal: num(input.kcal) ?? fail(400, "Enter the calories."),
+      };
+      for (const key of NUTRIENTS) item[key] = num(input[key]);
+      items.push(item);
+    }
+    await replaceEntry(id, (text(b.name) || items[0].name).slice(0, 120), items);
   },
 
   DELETE: async (req, user) => {
