@@ -58,7 +58,7 @@ export default function Profile({ user, changed }: { user: User; changed: () => 
         <button onClick={() => setOpen("security")}>Sign-in &amp; security<Icon name="right" size={18} /></button>
         <button onClick={signOut}>Sign out<Icon name="right" size={18} /></button>
       </div>
-      <p className="muted small">Food data: Bank Kalori Makanan dan Minuman, Ministry of Health Malaysia; Open-Food-Calories (MIT).</p>
+      <p className="muted small">Food data: Bank Kalori Makanan dan Minuman, Ministry of Health Malaysia; Open-Food-Calories (MIT); McCance and Widdowson’s Composition of Foods Integrated Dataset 2021, containing public sector information licensed under the Open Government Licence v3.0.</p>
 
       {open === "goals" && g && <GoalSheet goals={g} onClose={() => setOpen("")} onSaved={done} />}
       {open === "calculator" && saved && <Calculator profile={saved.profile} onClose={() => setOpen("")} onSaved={done} />}

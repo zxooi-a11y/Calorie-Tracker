@@ -3,7 +3,7 @@ import { api, type Food } from "../api";
 import { round } from "../util";
 import { Field, NumberInput } from "../ui";
 
-export const SOURCE = { kkm: "Malaysian list", ofc: "Open-Food-Calories", label: "Scanned label", custom: "My food" };
+export const SOURCE = { kkm: "Malaysian list", ofc: "Open-Food-Calories", cofid: "CoFID (UK)", label: "Scanned label", custom: "My food" };
 
 export const describe = (f: Food) =>
   f.serving_kcal !== null && f.serving_label
@@ -43,7 +43,7 @@ export function FoodSearch({ onPick, mineOnly = false }: { onPick: (f: Food) => 
               <span>
                 <b>{f.name}</b>
                 <small>{[f.name_alt, f.brand].filter(Boolean).join(" · ")}</small>
-                <small>{describe(f)} · {SOURCE[f.source]}{f.base_id ? ", your edit" : ""}{f.protein_100 === null ? " · no macros" : ""}</small>
+                <small>{describe(f)} · {SOURCE[f.source]}{f.base_id ? ", your edit" : ""}{f.protein_100 === null ? " · no macros" : f.flags?.includes("estimated from") ? " · estimated macros" : ""}</small>
               </span>
             </button>
           </li>
@@ -112,7 +112,7 @@ export function FoodForm({ initial, per: firstPer = "100", doubt = [], onSaved, 
 
   return (
     <form onSubmit={save}>
-      {food.flags && <p className="note">From the source: {food.flags}</p>}
+      {food.flags && <p className="note">Note: {food.flags}</p>}
       <Field label="Name"><input value={v("name")} required maxLength={120} onChange={(e) => set("name")(e.target.value)} /></Field>
       <Field label="Brand (optional)"><input value={v("brand")} onChange={(e) => set("brand")(e.target.value)} /></Field>
       <div className="grid">

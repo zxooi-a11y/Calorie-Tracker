@@ -57,7 +57,9 @@ Licences: PaddleOCR models, Apache 2.0; ONNX Runtime, MIT.
 
 - `data/kkm.json`: Bank Kalori Makanan dan Minuman di Malaysia, Ministry of Health Malaysia. Calories and serving weights only.
 - `data/ofc.json`: [Open-Food-Calories](https://github.com/chpalitom09-bot/Open-food-calories), MIT licence in `data/LICENSE-open-food-calories`.
+- `data/cofid.json`: McCance and Widdowson's Composition of Foods Integrated Dataset 2021 (CoFID), built by `scripts/extract_cofid.py`. Contains public sector information licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
+- `data/cofid-matches.json`: which CoFID food stands in for a food that had no macros. The build fills protein, carbs and fat in that food's proportions, scaled to its own calories, and marks them as estimates.
 
-Both are rebuilt with `scripts/extract_data.py`. Missing values stay blank. Doubtful ones carry a `flags` note.
+The first two are rebuilt with `scripts/extract_data.py`. Missing values stay blank. Doubtful ones carry a `flags` note.
 
 `PLAN.md` holds the original plan and the food data findings.

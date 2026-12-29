@@ -35,7 +35,7 @@ export default function Amount({ food, day, onSaved, onEdit }: { food: Food; day
     <form onSubmit={save}>
       <h3>{food.name}</h3>
       <p className="muted">{describe(food)} · {SOURCE[food.source]}</p>
-      {food.flags && <p className="note">From the source: {food.flags}</p>}
+      {food.flags && <p className="note">Note: {food.flags}</p>}
       {canServe && canWeigh && (
         <div className="segmented">
           <button type="button" className={mode === "servings" ? "on" : ""} onClick={() => { setMode("servings"); setAmount("1"); }}>Servings</button>
