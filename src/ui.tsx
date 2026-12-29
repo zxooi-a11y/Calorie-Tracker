@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 const PATHS = {
   home: "M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
@@ -68,6 +68,26 @@ export function Field({ label, doubt, children }: { label: string; doubt?: boole
 
 export function NumberInput({ value, onChange, placeholder }: { value: string | number; onChange: (v: string) => void; placeholder?: string }) {
   return <input type="number" inputMode="decimal" min="0" step="any" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />;
+}
+
+export function PinInput({ value, onChange, autoFocus }: { value: string; onChange: (v: string) => void; autoFocus?: boolean }) {
+  return (
+    <input className="pin" type="password" inputMode="numeric" autoComplete="off" maxLength={6} value={value} autoFocus={autoFocus}
+      onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, 6))} />
+  );
+}
+
+/** Shown once, when a recovery code is made: the server only keeps a hash of it. */
+export function RecoveryCode({ code, onDone }: { code: string; onDone: () => void }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="stack">
+      <p>Your recovery code. Write it down or save it somewhere safe. <b>It is shown only now.</b></p>
+      <p className="note secret centred" data-testid="recovery-code">{code}</p>
+      <button type="button" onClick={() => navigator.clipboard.writeText(code).then(() => setCopied(true), () => {})}>{copied ? "Copied" : "Copy code"}</button>
+      <button type="button" className="primary" onClick={onDone}>I have saved it</button>
+    </div>
+  );
 }
 
 /** "Take photo" opens the camera; "Choose" opens the photo library. */

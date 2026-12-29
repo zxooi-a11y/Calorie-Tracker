@@ -65,6 +65,17 @@ export interface Recipe {
 const TOKEN = "token";
 export const setToken = (t: string | null) => (t ? localStorage.setItem(TOKEN, t) : localStorage.removeItem(TOKEN));
 
+/** Set once a PIN is chosen on this device. */
+export interface Device { token: string; username: string }
+export const getDevice = (): Device | null => JSON.parse(localStorage.getItem("device") || "null");
+export const setDevice = (d: Device | null) => (d ? localStorage.setItem("device", JSON.stringify(d)) : localStorage.removeItem("device"));
+
+export class ApiError extends Error {
+  constructor(message: string, public status: number) {
+    super(message);
+  }
+}
+
 export async function api<T = any>(method: string, path: string, body?: unknown): Promise<T> {
   const response = await fetch("/api/" + path, {
     method,
@@ -74,7 +85,7 @@ export async function api<T = any>(method: string, path: string, body?: unknown)
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     if (response.status === 401 && path !== "auth") window.dispatchEvent(new Event("signed-out"));
-    throw new Error(data.error || "Something went wrong. Try again.");
+    throw new ApiError(data.error || "Something went wrong. Try again.", response.status);
   }
   return data as T;
 }

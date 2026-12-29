@@ -13,6 +13,24 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE UNIQUE INDEX IF NOT EXISTS users_one_owner ON users (is_owner) WHERE is_owner;
 CREATE TABLE IF NOT EXISTS sessions (token_hash text PRIMARY KEY, created_at timestamptz NOT NULL DEFAULT now());
 ALTER TABLE sessions ADD COLUMN IF NOT EXISTS user_id integer REFERENCES users (id) ON DELETE CASCADE;
+-- A session ends after 7 days without use.
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS last_used_at timestamptz NOT NULL DEFAULT now();
+-- Ways back in without the password. Only hashes of codes are kept.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS recovery_hash text;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email text;             -- backup email, confirmed by a code
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email_pending text;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email_code_hash text;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email_code_expires timestamptz;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS reset_code_hash text;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS reset_expires timestamptz;
+-- A device that may sign in with a 6-digit PIN. It is forgotten after too many wrong PINs.
+CREATE TABLE IF NOT EXISTS devices (
+  token_hash text PRIMARY KEY,
+  user_id integer NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  pin_hash text NOT NULL,
+  fails integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
 -- Each invite works once. Only a hash of the code is kept.
 CREATE TABLE IF NOT EXISTS invites (code_hash text PRIMARY KEY, expires_at timestamptz NOT NULL);
 CREATE TABLE IF NOT EXISTS auth_fails (who text PRIMARY KEY, count integer NOT NULL, since timestamptz NOT NULL DEFAULT now());

@@ -7,12 +7,14 @@
     "@fontsource-variable/inter": "^6.0.1",
     "@gutenye/ocr-models": "^1.4.2",
     "@neondatabase/serverless": "^1.2.2",
+    "nodemailer": "^11.4.1",
     "onnxruntime-web": "^1.31.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

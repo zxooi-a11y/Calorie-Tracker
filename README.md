@@ -15,7 +15,19 @@ People sign in with a username and password. The first account created becomes t
 
 Each person has their own diary, goals, recipes and foods. The built-in food lists are shared. Editing a built-in food saves a personal copy that only the editor sees.
 
-If the owner forgets their password, a new hash (`salt:scrypt`, see `api/_lib/password.ts`) has to be written to their row in the `users` table. Deleting the row instead would delete their data.
+A session ends after 7 days without use. A 6-digit PIN can be turned on per device to get back in without the password; five wrong tries turn it off.
+
+A forgotten password is reset with a one-time recovery code, or with a code sent to a confirmed backup email. If the owner has neither, a new hash (`salt:scrypt`, see `api/_lib/password.ts`) has to be written to their row in the `users` table. Deleting the row instead would delete their data.
+
+### Email setup
+
+The backup email stays off until these are set in Vercel, followed by a new deployment:
+
+| Name | Value |
+|---|---|
+| `SMTP_USER` | The address that sends, such as a Gmail address |
+| `SMTP_PASS` | Its app password (Google Account, 2-Step Verification, App passwords) |
+| `SMTP_HOST`, `SMTP_PORT` | Optional. Default `smtp.gmail.com`, `465` |
 
 ## Local development
 

@@ -3,10 +3,10 @@ import { api, setToken, type Food, type Goals, type Recipe, type User } from "..
 import { ACTIVITY, calculate, DEFAULT_PROFILE, GOALS, PRESETS, type Profile as ProfileData } from "../calc";
 import { isoDay, round } from "../util";
 import { Field, Icon, NumberInput, Sheet } from "../ui";
-import { ChangePassword, People } from "./Account";
+import { People, Security } from "./Account";
 import { FoodForm, FoodSearch } from "./Foods";
 
-type Open = "" | "goals" | "calculator" | "foods" | "recipes" | "password" | "people";
+type Open = "" | "goals" | "calculator" | "foods" | "recipes" | "security" | "people";
 
 export default function Profile({ user, changed }: { user: User; changed: () => void }) {
   const [open, setOpen] = useState<Open>("");
@@ -55,7 +55,7 @@ export default function Profile({ user, changed }: { user: User; changed: () => 
         <button onClick={() => setOpen("recipes")}>Recipes<Icon name="right" size={18} /></button>
         <button onClick={exportData}>Export my data<Icon name="right" size={18} /></button>
         {user.is_owner && <button onClick={() => setOpen("people")}>People<Icon name="right" size={18} /></button>}
-        <button onClick={() => setOpen("password")}>Change password<Icon name="right" size={18} /></button>
+        <button onClick={() => setOpen("security")}>Sign-in &amp; security<Icon name="right" size={18} /></button>
         <button onClick={signOut}>Sign out<Icon name="right" size={18} /></button>
       </div>
       <p className="muted small">Food data: Bank Kalori Makanan dan Minuman, Ministry of Health Malaysia; Open-Food-Calories (MIT).</p>
@@ -64,7 +64,7 @@ export default function Profile({ user, changed }: { user: User; changed: () => 
       {open === "calculator" && saved && <Calculator profile={saved.profile} onClose={() => setOpen("")} onSaved={done} />}
       {open === "foods" && <MyFoods onClose={() => { setOpen(""); changed(); }} />}
       {open === "recipes" && <Recipes onClose={() => setOpen("")} />}
-      {open === "password" && <ChangePassword username={user.username} onClose={() => setOpen("")} />}
+      {open === "security" && <Security username={user.username} onClose={() => setOpen("")} />}
       {open === "people" && <People onClose={() => setOpen("")} />}
     </>
   );

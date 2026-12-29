@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { query } from "./_lib/db.js";
 import { fail, param, route, sha } from "./_lib/http.js";
 import { hashPassword } from "./_lib/password.js";
+import { signOutEverywhere } from "./_lib/session.js";
 
 const INVITE_DAYS = 7;
 
@@ -23,11 +24,12 @@ export default route(
       // There is no email to reset by, so the owner hands over a temporary password.
       const password = randomBytes(6).toString("hex");
       const [user] = await query(
-        "UPDATE users SET password_hash = $2 WHERE id = $1 AND NOT is_owner RETURNING id, username",
+        `UPDATE users SET password_hash = $2, reset_code_hash = NULL, reset_expires = NULL
+         WHERE id = $1 AND NOT is_owner RETURNING id, username`,
         [Number(req.body?.id) || 0, hashPassword(password)],
       );
       if (!user) fail(404, "No such account.");
-      await query("DELETE FROM sessions WHERE user_id = $1", [user.id]);
+      await signOutEverywhere(user.id);
       await query("DELETE FROM auth_fails WHERE who = $1", [`u:${user.username}`]);
       return { password };
     },

@@ -26,14 +26,22 @@ export const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
 export interface User { id: number; username: string; is_owner: boolean }
 
+/** A session ends after this many days without use. */
+export const IDLE_DAYS = 7;
+
 async function signedIn(req: Req): Promise<User | null> {
   const token = req.headers["x-app-token"];
   if (typeof token !== "string" || !token) return null;
-  const [user] = await query<User>(
-    "SELECT u.id, u.username, u.is_owner FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = $1",
-    [sha(token)],
+  const [row] = await query<User & { stale: boolean }>(
+    `SELECT u.id, u.username, u.is_owner, s.last_used_at < now() - interval '1 hour' AS stale
+     FROM sessions s JOIN users u ON u.id = s.user_id
+     WHERE s.token_hash = $1 AND s.last_used_at > now() - make_interval(days => $2)`,
+    [sha(token), IDLE_DAYS],
   );
-  return user ?? null;
+  if (!row) return null;
+  // Written at most hourly, so ordinary use does not cost a write on every request.
+  if (row.stale) await query("UPDATE sessions SET last_used_at = now() WHERE token_hash = $1", [sha(token)]);
+  return { id: row.id, username: row.username, is_owner: row.is_owner };
 }
 
 type Handler = (req: Req, user: User) => Promise<unknown>;

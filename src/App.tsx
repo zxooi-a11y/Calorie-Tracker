@@ -8,7 +8,7 @@ import Profile from "./screens/Profile";
 import Add from "./screens/Add";
 
 export default function App() {
-  const [auth, setAuth] = useState<{ user: User | null; needsOwner: boolean; setupKey: boolean }>(); // undefined while checking
+  const [auth, setAuth] = useState<{ user: User | null; needsOwner: boolean; setupKey: boolean; mail: boolean }>(); // undefined while checking
   const [error, setError] = useState("");
   const [tab, setTab] = useState<"home" | "profile">("home");
   const [day, setDay] = useState(isoDay());
@@ -25,13 +25,19 @@ export default function App() {
     // The server no longer accepts this device's session.
     const signedOut = () => { setToken(null); setAdding(false); setTab("home"); check(); };
     window.addEventListener("signed-out", signedOut);
-    return () => window.removeEventListener("signed-out", signedOut);
+    // A phone keeps the page alive for days, so check again whenever it comes back into view.
+    const resumed = () => { if (!document.hidden && localStorage.getItem("token")) api("GET", "auth").then((a) => !a.user && signedOut()).catch(() => {}); };
+    document.addEventListener("visibilitychange", resumed);
+    return () => {
+      window.removeEventListener("signed-out", signedOut);
+      document.removeEventListener("visibilitychange", resumed);
+    };
   }, [check]);
 
   if (!auth) {
     return <main className="centre">{error ? <><p>{error}</p><button onClick={check}>Retry</button></> : <p className="muted">Loading…</p>}</main>;
   }
-  if (!auth.user) return <SignIn needsOwner={auth.needsOwner} setupKey={auth.setupKey} onIn={check} />;
+  if (!auth.user) return <SignIn needsOwner={auth.needsOwner} setupKey={auth.setupKey} mail={auth.mail} onIn={check} />;
 
   return (
     <>
