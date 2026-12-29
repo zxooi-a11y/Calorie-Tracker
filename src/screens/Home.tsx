@@ -49,7 +49,8 @@ export default function Home({ day, setDay, version, changed }: {
   const items = entries.flatMap((e) => e.items);
   const goals = data?.goals ?? { calories: 2200, protein: 150, carbs: 250, fat: 70 };
   const eaten = kcalOf(items);
-  const left = goals.calories - eaten;
+  const left = goals.calories - Math.round(eaten);
+  const fire = items.length > 0 && left >= 0;
   const gaps = items.filter((i) => i.protein === null || i.carbs === null || i.fat === null).length;
 
   async function remove(entry: Entry) {
@@ -67,15 +68,16 @@ export default function Home({ day, setDay, version, changed }: {
     <>
       <header className="top">
         <h1 className="logo">Macros</h1>
-        <span className="streak" title="Days in a row with something logged"><Icon name="flame" filled size={18} /> {data?.streak ?? 0}</span>
+        <span className="streak" title="Days in a row within your calorie goal">{!!data?.streak && <span role="img" aria-label="streak">🔥</span>} {data?.streak ?? 0} {!data?.streak && "days"}</span>
       </header>
 
       <div className="week">
         <button className="plain" onClick={() => setDay(shiftDay(day, -7))} aria-label="Previous week"><Icon name="left" size={16} /></button>
         {week.map((w, i) => (
-          <button key={w} disabled={w > today} className={`day${w === day ? " on" : ""}${data?.logged.includes(w) ? " logged" : ""}`} onClick={() => setDay(w)}>
+          <button key={w} disabled={w > today} className={`day${w === day ? " on" : ""}${data?.logged.includes(w) && !data.met.includes(w) ? " logged" : ""}`} onClick={() => setDay(w)}>
             <small>{"SMTWTFS"[i]}</small>
             <b>{Number(w.slice(8))}</b>
+            {data?.met.includes(w) && <span className="fire" role="img" aria-label="within goal">🔥</span>}
           </button>
         ))}
         <button className="plain" disabled={shiftDay(sunday, 7) > today} aria-label="Next week"
@@ -90,7 +92,7 @@ export default function Home({ day, setDay, version, changed }: {
           <span>{left >= 0 ? "Calories left" : "Calories over"}</span>
           <small>{round(eaten)} of {round(goals.calories)} kcal</small>
         </div>
-        <Ring value={eaten / goals.calories} color="#111"><Icon name="flame" filled size={28} /></Ring>
+        <Ring value={eaten / goals.calories} color="#111">{fire && <span className="fire big" role="img" aria-label="within goal">🔥</span>}</Ring>
       </section>
 
       <div className="pages" onScroll={(e) => setPage(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>

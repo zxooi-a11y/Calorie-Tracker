@@ -43,8 +43,10 @@ input.pin { text-align:center; font-size:24px; letter-spacing:10px; }
 .week { display:flex; justify-content:space-between; align-items:center; margin:14px -8px; }
 .week .plain { padding:4px 0; color:var(--muted); }
 .day { flex-direction:column; gap:0; border:0; background:none; padding:8px 0; width:42px; border-radius:12px; position:relative; }
+.week .day { padding-bottom:17px; }
 .day small { color:var(--muted); font-size:11px; } .day b { font-size:16px; }
-.day.logged::after { content:""; position:absolute; bottom:3px; width:4px; height:4px; border-radius:9px; background:#f2721c; }
+.day.logged::after { content:""; position:absolute; bottom:3px; width:4px; height:4px; border-radius:9px; background:#b9b2ae; }
+.fire { font-size:11px; line-height:1; position:absolute; bottom:3px; } .fire.big { position:static; font-size:28px; }
 .day.on { background:var(--black); color:#fff; } .day.on small { color:#fff; }
 
 .ring { position:relative; aspect-ratio:1; }

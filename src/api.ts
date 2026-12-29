@@ -53,6 +53,7 @@ export interface Day {
   entries: Entry[];
   goals: Goals;
   logged: string[];
+  met: string[]; // days within the calorie goal, which earn a fire
   streak: number;
 }
 export interface Recipe {

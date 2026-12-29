@@ -4,16 +4,21 @@ import { buildItem, insertItems, NUTRIENTS, recipeItems, replaceEntry, type Item
 
 const addDays = (d: string, n: number) => new Date(Date.parse(d) + n * 86400000).toISOString().slice(0, 10);
 
-/** Days in a row with something logged, counting back from today (or yesterday, if today is still empty). */
-async function streak(today: string, userId: number) {
-  const rows = await query(
-    `SELECT DISTINCT to_char(day, 'YYYY-MM-DD') AS d FROM entries WHERE day <= $1::date AND user_id = $2 ORDER BY d DESC LIMIT 1000`,
-    [today, userId],
+/** Every day with something logged, newest first, and whether it stayed within the calorie goal. */
+const loggedDays = (until: string, userId: number) =>
+  query<{ d: string; met: boolean }>(
+    `SELECT to_char(e.day, 'YYYY-MM-DD') AS d, round(sum(i.kcal)::numeric) <= u.calories AS met
+     FROM entries e JOIN entry_items i ON i.entry_id = e.id JOIN users u ON u.id = e.user_id
+     WHERE e.day <= $1::date AND e.user_id = $2 GROUP BY e.day, u.calories ORDER BY e.day DESC LIMIT 1000`,
+    [until, userId],
   );
-  const logged = new Set(rows.map((r) => r.d));
-  let cursor = logged.has(today) ? today : addDays(today, -1);
+
+/** Days in a row within the goal, counting back from today (or yesterday, if today is still empty). */
+function streak(today: string, days: { d: string; met: boolean }[]) {
+  const met = new Map(days.map((r) => [r.d, r.met]));
+  let cursor = met.has(today) ? today : addDays(today, -1);
   let n = 0;
-  while (logged.has(cursor)) {
+  while (met.get(cursor)) {
     n++;
     cursor = addDays(cursor, -1);
   }
@@ -25,24 +30,22 @@ export default route({
     const d = day(param(req, "day"));
     const today = day(param(req, "today") ?? d);
     const start = addDays(d, -new Date(d).getUTCDay()); // Sunday
-    const [entries, items, goals, week, run] = await Promise.all([
+    const [entries, items, goals, days] = await Promise.all([
       query("SELECT id, name, photo, created_at FROM entries WHERE day = $1 AND user_id = $2 ORDER BY created_at, id", [d, user.id]),
       query(
         `SELECT i.* FROM entry_items i JOIN entries e ON e.id = i.entry_id WHERE e.day = $1 AND e.user_id = $2 ORDER BY i.id`,
         [d, user.id],
       ),
       query("SELECT calories, protein, carbs, fat FROM users WHERE id = $1", [user.id]),
-      query(
-        "SELECT DISTINCT to_char(day, 'YYYY-MM-DD') AS d FROM entries WHERE day BETWEEN $1::date AND $2::date AND user_id = $3",
-        [start, addDays(start, 6), user.id],
-      ),
-      streak(today, user.id),
+      loggedDays(today, user.id),
     ]);
+    const week = days.filter((r) => r.d >= start && r.d <= addDays(start, 6));
     return {
       entries: entries.map((e) => ({ ...e, items: items.filter((i) => i.entry_id === e.id) })),
       goals: goals[0],
       logged: week.map((w) => w.d),
-      streak: run,
+      met: week.filter((w) => w.met).map((w) => w.d),
+      streak: streak(today, days),
     };
   },
 
