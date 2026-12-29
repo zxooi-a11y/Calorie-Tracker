@@ -53,6 +53,12 @@ The reader makes mistakes, more on curved, tilted or blurry packets, so every va
 
 Licences: PaddleOCR models, Apache 2.0; ONNX Runtime, MIT.
 
+## Food suggestions from a photo
+
+On "Log a meal", the phone sends a 224 x 224 copy of the photo to `api/recognise.ts`, which compares it with the food names in `data/food-labels.json` using the image half of OpenAI's [CLIP](https://github.com/openai/CLIP) ViT-B/32 (`models/clip-visual-int8.onnx`, shrunk to 8 bits; MIT, `models/LICENSE-CLIP`). The copy is not stored. It suggests foods only: the person picks them and enters the weight. After changing the names, run `scripts/embed_labels.py`.
+
+In a small check on ten photos of Malaysian meals, the first eight suggestions held about half of the foods that could be seen. Main foods such as rice and noodles were found more often than small sides.
+
 ## Food data
 
 - `data/kkm.json`: Bank Kalori Makanan dan Minuman di Malaysia, Ministry of Health Malaysia. Calories and serving weights only.

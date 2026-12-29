@@ -3,9 +3,11 @@ import { api, type Food } from "../api";
 import { canServe, canWeigh, findFoods, parseMeal, portion, type Match, type Mode, type Part } from "../meal";
 import { KEYS, type Label } from "../ocr/parse";
 import { readLabel } from "../ocr/read";
-import { round, shrink } from "../util";
+import { round, shrink, squarePixels } from "../util";
 import { Field, Icon, NumberInput, PhotoButtons } from "../ui";
 import { FoodForm, SOURCE, type Basis, type Draft } from "./Foods";
+
+interface Guess { label: string; food: Food }
 
 interface Row { part: Part; foods: Food[]; match: Match; foodId: number | null; mode: Mode; amount: string; kcal: string; protein: string; carbs: string; fat: string }
 
@@ -26,7 +28,7 @@ const rowPortion = (row: Row) => {
 const ready = (row: Row) => (row.foodId ? Number(row.amount) > 0 && rowPortion(row).kcal !== null : row.kcal !== "");
 const grams = (v: number | null) => (v === null ? "–" : `${round(v)} g`);
 
-/** A meal typed in words, looked up in the food database. The photo is only kept with the entry. */
+/** A meal typed in words, looked up in the food database. A photo can suggest the words. */
 export function LogMeal({ day, onSaved }: { day: string; onSaved: () => void }) {
   const [photo, setPhoto] = useState("");
   const [description, setDescription] = useState("");
@@ -34,15 +36,40 @@ export function LogMeal({ day, onSaved }: { day: string; onSaved: () => void }) 
   const [rows, setRows] = useState<Row[]>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
+  const [file, setFile] = useState<File>();
+  const [guesses, setGuesses] = useState<Guess[]>();
+  const [looking, setLooking] = useState(false);
 
-  async function choose(file: File) {
+  async function choose(chosen: File) {
     setError("");
+    setGuesses(undefined);
     try {
-      setPhoto(await shrink(file, 420, 0.7));
+      setPhoto(await shrink(chosen, 420, 0.7));
+      setFile(chosen);
+      api("GET", "recognise").catch(() => {}); // get the server's model ready while the person reads
     } catch {
       setError("That photo could not be opened.");
     }
   }
+
+  async function suggest() {
+    setLooking(true);
+    setError("");
+    try {
+      setGuesses(await api<Guess[]>("POST", "recognise", { pixels: await squarePixels(file!) }));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setLooking(false);
+    }
+  }
+
+  const lines = description.split("\n").map((l) => l.trim().toLowerCase());
+  const has = (label: string) => lines.includes(label);
+  const toggle = (label: string) => setDescription((text) => {
+    const rest = text.split("\n").filter((l) => l.trim() && l.trim().toLowerCase() !== label);
+    return (has(label) ? rest : [...rest, label]).join("\n");
+  });
 
   async function find() {
     const parts = parseMeal(description).slice(0, 15);
@@ -52,7 +79,13 @@ export function LogMeal({ day, onSaved }: { day: string; onSaved: () => void }) 
     try {
       const search = (q: string) => api<Food[]>("GET", `foods?q=${encodeURIComponent(q)}`);
       const found = await Promise.all(parts.map(async (part): Promise<Row> => {
-        const { foods, match } = await findFoods(part.name, search);
+        let { foods, match } = await findFoods(part.name, search);
+        // A food picked from the photo suggestions is already known.
+        const picked = guesses?.find((g) => g.label === part.name.toLowerCase())?.food;
+        if (picked) {
+          foods = [picked, ...foods.filter((f) => f.id !== picked.id)];
+          match = "exact";
+        }
         // A weak match is offered in the list but never chosen for the person.
         const best = match === "weak" ? undefined : foods[0];
         return { part, foods, match, foodId: best?.id ?? null, ...start(part, best), kcal: "", protein: "", carbs: "", fat: "" };
@@ -159,7 +192,22 @@ export function LogMeal({ day, onSaved }: { day: string; onSaved: () => void }) 
     <>
       {photo && <img className="full" src={photo} alt="Your meal" />}
       <PhotoButtons onFile={choose} />
-      <p className="muted small">The photo is saved with the meal. Calories come from what you type below.</p>
+      {photo && (
+        <>
+          <button disabled={looking} onClick={suggest}>{looking ? "Looking… the first time can take a few seconds" : "Suggest foods from photo"}</button>
+          {guesses && (
+            <>
+              <p className="muted small">Tap what is on your plate, then add the grams. Suggestions are often wrong.</p>
+              <div className="chips">
+                {guesses.map((g) => (
+                  <button key={g.label} type="button" className={has(g.label) ? "chip on" : "chip"} aria-pressed={has(g.label)} onClick={() => toggle(g.label)}>{g.label}</button>
+                ))}
+              </div>
+            </>
+          )}
+        </>
+      )}
+      <p className="muted small">The photo is saved with the meal. Suggesting foods sends a small copy to your server, which does not keep it.</p>
       <Field label="What did you eat? One food per line">
         <textarea rows={4} value={description} placeholder={"200 g white rice\n120 g fried chicken\n2 roti canai"} onChange={(e) => setDescription(e.target.value)} />
       </Field>

@@ -116,3 +116,6 @@ nav button.add { width:66px; height:66px; border-radius:99px; background:var(--b
 .summary { padding:16px 18px; margin-top:14px; }
 .rows { margin-top:12px; overflow:hidden; }
 .rows button { width:100%; justify-content:space-between; border:0; border-bottom:1px solid var(--line); border-radius:0; padding:16px 18px; }
+.chips { display:flex; flex-wrap:wrap; gap:8px; }
+.chips button.chip { flex:none; border:1.5px solid var(--line); border-radius:999px; padding:8px 14px; font-size:14px; font-weight:600; }
+.chips button.chip.on { background:#111; border-color:#111; color:#fff; }
