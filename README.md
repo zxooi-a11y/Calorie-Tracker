@@ -55,9 +55,9 @@ Licences: PaddleOCR models, Apache 2.0; ONNX Runtime, MIT.
 
 ## Food suggestions from a photo
 
-On "Log a meal", the phone sends a 224 x 224 copy of the photo to `api/recognise.ts`, which compares it with the food names in `data/food-labels.json` using the image half of OpenAI's [CLIP](https://github.com/openai/CLIP) ViT-B/32 (`models/clip-visual-int8.onnx`, shrunk to 8 bits; MIT, `models/LICENSE-CLIP`). The copy is not stored. It suggests foods only: the person picks them and enters the weight. After changing the names, run `scripts/embed_labels.py`.
+On "Log a meal", the phone sends a 224 x 224 copy of the photo to `api/recognise.ts`, which compares it with the food names in `data/food-labels.json` using the image half of OpenAI's [CLIP](https://github.com/openai/CLIP) ViT-B/32 (`models/clip-visual-int8.onnx`, shrunk to 8 bits; MIT, `models/LICENSE-CLIP`). The copy is not stored. It also compares it with the dishes in `data/dishes.json`. The best dish fills the rows with what usually goes into it (not what was seen), and the person corrects them and enters the weights. Coconut rice has no source figure, so `data/extra.json` estimates it. After changing names or dishes, run `scripts/embed_labels.py`.
 
-In a small check on ten photos of Malaysian meals, the first eight suggestions held about half of the foods that could be seen. Main foods such as rice and noodles were found more often than small sides.
+Checked on up to 12 photos of each Malaysian dish it knows, the right dish came first 67% of the time and in the top three 87%. Dishes it does not know get a wrong guess. Single foods are recognised far less well.
 
 ## Food data
 

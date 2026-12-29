@@ -25,7 +25,7 @@ const columns = {
 const names = Object.keys(columns).join(", ");
 const types = Object.entries(columns).map(([k, v]) => `${k} ${v}`).join(", ");
 
-for (const file of ["../data/kkm.json", "../data/ofc.json", "../data/cofid.json"]) {
+for (const file of ["../data/kkm.json", "../data/ofc.json", "../data/cofid.json", "../data/extra.json"]) {
   const rows = JSON.parse(read(file));
   for (let i = 0; i < rows.length; i += 1000) {
     await db.query(

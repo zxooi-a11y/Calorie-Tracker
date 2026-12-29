@@ -8,11 +8,13 @@ import { Field, Icon, NumberInput, PhotoButtons, SwipeRow } from "../ui";
 import { FoodForm, SOURCE, type Basis, type Draft } from "./Foods";
 
 interface Guess { label: string; food: Food }
-interface Line { id: number; name: string; grams: string }
+interface Guesses { dishes: { dish: string; parts: Guess[] }[]; foods: Guess[] }
+/** `auto` marks a row the photo filled in, which choosing another dish may replace. */
+interface Line { id: number; name: string; grams: string; auto?: boolean }
 
 const MAX_LINES = 15;
 let lastId = 0;
-const newLine = (name = ""): Line => ({ id: ++lastId, name, grams: "" });
+const newLine = (name = "", auto = false): Line => ({ id: ++lastId, name, grams: "", auto });
 
 /** One typed row. A count in the name ("2 roti canai") still works when the grams are left empty. */
 function toPart(line: Line): Part | undefined {
@@ -51,12 +53,14 @@ export function LogMeal({ day, onSaved }: { day: string; onSaved: () => void }) 
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
   const [file, setFile] = useState<File>();
-  const [guesses, setGuesses] = useState<Guess[]>();
+  const [guesses, setGuesses] = useState<Guesses>();
+  const [dish, setDish] = useState("");
   const [looking, setLooking] = useState(false);
 
   async function choose(chosen: File) {
     setError("");
     setGuesses(undefined);
+    fill("", []); // rows from the last photo go
     try {
       setPhoto(await shrink(chosen, 420, 0.7));
       setFile(chosen);
@@ -70,7 +74,10 @@ export function LogMeal({ day, onSaved }: { day: string; onSaved: () => void }) 
     setLooking(true);
     setError("");
     try {
-      setGuesses(await api<Guess[]>("POST", "recognise", { pixels: await squarePixels(file!) }));
+      const found = await api<Guesses>("POST", "recognise", { pixels: await squarePixels(file!) });
+      setGuesses(found);
+      const best = found.dishes[0];
+      if (best) fill(best.dish, best.parts);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -80,7 +87,19 @@ export function LogMeal({ day, onSaved }: { day: string; onSaved: () => void }) 
 
   const named = (line: Line, label: string) => line.name.trim().toLowerCase() === label;
   const has = (label: string) => lines.some((l) => named(l, label));
-  const change = (id: number, edit: Partial<Line>) => setLines((list) => list.map((l) => (l.id === id ? { ...l, ...edit } : l)));
+  // Typing in a row makes it the person's own.
+  const change = (id: number, edit: Partial<Line>) => setLines((list) => list.map((l) => (l.id === id ? { ...l, ...edit, auto: edit.name === undefined && l.auto } : l)));
+  /** Puts a dish's foods into rows, in place of those from another dish. Typed rows and weights stay. */
+  function fill(name: string, parts: Guess[]) {
+    setDish(name);
+    setLines((list) => {
+      const wanted = parts.map((p) => p.label);
+      const kept = list.filter((l) => l.grams || (l.auto ? wanted.some((w) => named(l, w)) : l.name.trim()));
+      const extra = wanted.filter((w) => !kept.some((l) => named(l, w))).map((w) => newLine(w, true));
+      const next = [...kept, ...extra].slice(0, MAX_LINES);
+      return next.length ? next : [newLine()];
+    });
+  }
   const remove = (keep: (l: Line) => boolean) => setLines((list) => {
     const rest = list.filter(keep);
     return rest.length ? rest : [newLine()];
@@ -88,6 +107,7 @@ export function LogMeal({ day, onSaved }: { day: string; onSaved: () => void }) 
   function toggle(label: string) {
     if (has(label)) return remove((l) => !named(l, label));
     setLines((list) => {
+      if (list.length >= MAX_LINES) return list;
       const empty = list.find((l) => !l.name.trim() && !l.grams);
       return empty ? list.map((l) => (l === empty ? { ...l, name: label } : l)) : [...list, newLine(label)];
     });
@@ -109,7 +129,8 @@ export function LogMeal({ day, onSaved }: { day: string; onSaved: () => void }) 
       const found = await Promise.all(parts.map(async (part): Promise<Row> => {
         let { foods, match } = await findFoods(part.name, search);
         // A food picked from the photo suggestions is already known.
-        const picked = guesses?.find((g) => g.label === part.name.toLowerCase())?.food;
+        const known = guesses ? [...guesses.dishes.flatMap((d) => d.parts), ...guesses.foods] : [];
+        const picked = known.find((g) => g.label === part.name.toLowerCase())?.food;
         if (picked) {
           foods = [picked, ...foods.filter((f) => f.id !== picked.id)];
           match = "exact";
@@ -225,9 +246,16 @@ export function LogMeal({ day, onSaved }: { day: string; onSaved: () => void }) 
           <button disabled={looking} onClick={suggest}>{looking ? "Looking… the first time can take a few seconds" : "Suggest foods from photo"}</button>
           {guesses && (
             <>
-              <p className="muted small">Tap what is on your plate, then add the grams. Suggestions are often wrong.</p>
-              <div className="chips">
-                {guesses.map((g) => (
+              <p className="muted small">Looks like this dish. The rows below show what usually goes into it, so delete what you did not have. Tap another name if it is wrong.</p>
+              <div className="chips dishes">
+                {guesses.dishes.map((d) => (
+                  <button key={d.dish} type="button" className={dish === d.dish ? "chip on" : "chip"} aria-pressed={dish === d.dish}
+                    onClick={() => (dish === d.dish ? fill("", []) : fill(d.dish, d.parts))}>{d.dish}</button>
+                ))}
+              </div>
+              <p className="muted small">Something missing? Tap to add it.</p>
+              <div className="chips foods">
+                {guesses.foods.map((g) => (
                   <button key={g.label} type="button" className={has(g.label) ? "chip on" : "chip"} aria-pressed={has(g.label)} onClick={() => toggle(g.label)}>{g.label}</button>
                 ))}
               </div>
@@ -248,7 +276,7 @@ export function LogMeal({ day, onSaved }: { day: string; onSaved: () => void }) 
         ))}
       </div>
       <button type="button" disabled={lines.length >= MAX_LINES} onClick={addLine}>+ Add row</button>
-      <p className="muted small">Swipe a row right to delete it. Leave grams empty to count one serving.</p>
+      <p className="muted small">Swipe a row right to delete it. Add the grams for each food; one with a set serving can be left empty.</p>
       {error && <p className="error">{error}</p>}
       <button className="primary" disabled={!!busy || !lines.some((l) => l.name.trim())} onClick={find}>{busy || "Find foods"}</button>
     </>

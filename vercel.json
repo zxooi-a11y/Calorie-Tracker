@@ -4,7 +4,7 @@
   "outputDirectory": "dist",
   "functions": {
     "api/recognise.ts": {
-      "includeFiles": "{models/**,api/_lib/food-vectors.json,node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.*}",
+      "includeFiles": "{models/**,api/_lib/*-vectors.json,node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.*}",
       "maxDuration": 30
     }
   }
