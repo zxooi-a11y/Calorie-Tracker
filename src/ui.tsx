@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode, useRef } from "react";
 
 const PATHS = {
   home: "M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
@@ -86,6 +86,50 @@ export function RecoveryCode({ code, onDone }: { code: string; onDone: () => voi
       <p className="note secret centred" data-testid="recovery-code">{code}</p>
       <button type="button" onClick={() => navigator.clipboard.writeText(code).then(() => setCopied(true), () => {})}>{copied ? "Copied" : "Copy code"}</button>
       <button type="button" className="primary" onClick={onDone}>I have saved it</button>
+    </div>
+  );
+}
+
+const REVEAL = 56;
+
+/** A row that slides right under the finger to show a delete button behind it. */
+export function SwipeRow({ label, onDelete, children }: { label: string; onDelete: () => void; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const [drag, setDrag] = useState<number>();
+  const start = useRef<{ x: number; y: number; from: number }>(undefined);
+  const offset = drag ?? (open ? REVEAL : 0);
+
+  function move(e: React.PointerEvent<HTMLDivElement>) {
+    const s = start.current;
+    if (!s) return;
+    const dx = e.clientX - s.x;
+    if (drag === undefined) {
+      const dy = Math.abs(e.clientY - s.y);
+      if (dy > 10 && dy > Math.abs(dx)) start.current = undefined; // scrolling, not swiping
+      if (dy > Math.abs(dx) || Math.abs(dx) < 10) return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      (document.activeElement as HTMLElement | null)?.blur(); // puts the keyboard away
+    }
+    setDrag(Math.max(0, Math.min(REVEAL, s.from + dx)));
+  }
+  function end() {
+    if (drag !== undefined) setOpen(drag > REVEAL / 2);
+    setDrag(undefined);
+    start.current = undefined;
+  }
+
+  return (
+    <div className="swipe">
+      {/* Also reachable with the keyboard, which shows it. */}
+      <button type="button" className={offset ? "remove shown" : "remove"} aria-label={label} onClick={onDelete}
+        onFocus={(e) => e.target.matches(":focus-visible") && setOpen(true)} onBlur={() => setOpen(false)}>
+        <Icon name="close" />
+      </button>
+      <div className="slide" style={{ transform: `translateX(${offset}px)`, transition: drag === undefined ? undefined : "none" }}
+        onPointerDown={(e) => { start.current = { x: e.clientX, y: e.clientY, from: offset }; }}
+        onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
+        {children}
+      </div>
     </div>
   );
 }

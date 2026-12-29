@@ -49,7 +49,7 @@ DATABASE_URL=postgres://localhost/macros npm run dev
 
 The photo never leaves the phone. `src/ocr/worker.ts` runs two PaddleOCR (PP-OCRv4) models with ONNX Runtime in a background thread, and `src/ocr/parse.ts` turns the text into label values (English and Malay row names). `scripts/copy-ocr.mjs` copies the models from `node_modules` into `public/ocr` at build time, and Vite bundles the engine. Together they are about 30 MB (less over the wire) and are downloaded on the first scan.
 
-The reader makes mistakes, more on curved, tilted or blurry packets, so every value is shown for checking before it is saved. It reads text only: it cannot tell what food is in a meal photo, so meals are logged from a typed description.
+The reader makes mistakes, more on curved, tilted or blurry packets, so every value is shown for checking before it is saved. It reads text only. Meals are logged as rows of food and grams (swipe a row right to delete it).
 
 Licences: PaddleOCR models, Apache 2.0; ONNX Runtime, MIT.
 

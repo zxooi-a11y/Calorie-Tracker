@@ -4,10 +4,23 @@ import { canServe, canWeigh, findFoods, parseMeal, portion, type Match, type Mod
 import { KEYS, type Label } from "../ocr/parse";
 import { readLabel } from "../ocr/read";
 import { round, shrink, squarePixels } from "../util";
-import { Field, Icon, NumberInput, PhotoButtons } from "../ui";
+import { Field, Icon, NumberInput, PhotoButtons, SwipeRow } from "../ui";
 import { FoodForm, SOURCE, type Basis, type Draft } from "./Foods";
 
 interface Guess { label: string; food: Food }
+interface Line { id: number; name: string; grams: string }
+
+const MAX_LINES = 15;
+let lastId = 0;
+const newLine = (name = ""): Line => ({ id: ++lastId, name, grams: "" });
+
+/** One typed row. A count in the name ("2 roti canai") still works when the grams are left empty. */
+function toPart(line: Line): Part | undefined {
+  const part = parseMeal(line.name.replace(/[\n;+,]/g, " "))[0];
+  if (!part) return;
+  const grams = Number(line.grams) || part.grams;
+  return { ...part, grams, text: line.grams ? `${line.name.trim()}, ${line.grams} g` : part.text };
+}
 
 interface Row { part: Part; foods: Food[]; match: Match; foodId: number | null; mode: Mode; amount: string; kcal: string; protein: string; carbs: string; fat: string }
 
@@ -31,7 +44,8 @@ const grams = (v: number | null) => (v === null ? "–" : `${round(v)} g`);
 /** A meal typed in words, looked up in the food database. A photo can suggest the words. */
 export function LogMeal({ day, onSaved }: { day: string; onSaved: () => void }) {
   const [photo, setPhoto] = useState("");
-  const [description, setDescription] = useState("");
+  const [lines, setLines] = useState<Line[]>(() => [newLine()]);
+  const [added, setAdded] = useState(0); // the row to put the cursor in
   const [name, setName] = useState("");
   const [rows, setRows] = useState<Row[]>();
   const [error, setError] = useState("");
@@ -64,15 +78,29 @@ export function LogMeal({ day, onSaved }: { day: string; onSaved: () => void }) 
     }
   }
 
-  const lines = description.split("\n").map((l) => l.trim().toLowerCase());
-  const has = (label: string) => lines.includes(label);
-  const toggle = (label: string) => setDescription((text) => {
-    const rest = text.split("\n").filter((l) => l.trim() && l.trim().toLowerCase() !== label);
-    return (has(label) ? rest : [...rest, label]).join("\n");
+  const named = (line: Line, label: string) => line.name.trim().toLowerCase() === label;
+  const has = (label: string) => lines.some((l) => named(l, label));
+  const change = (id: number, edit: Partial<Line>) => setLines((list) => list.map((l) => (l.id === id ? { ...l, ...edit } : l)));
+  const remove = (keep: (l: Line) => boolean) => setLines((list) => {
+    const rest = list.filter(keep);
+    return rest.length ? rest : [newLine()];
   });
+  function toggle(label: string) {
+    if (has(label)) return remove((l) => !named(l, label));
+    setLines((list) => {
+      const empty = list.find((l) => !l.name.trim() && !l.grams);
+      return empty ? list.map((l) => (l === empty ? { ...l, name: label } : l)) : [...list, newLine(label)];
+    });
+  }
+  function addLine() {
+    const line = newLine();
+    setAdded(line.id);
+    setLines((list) => [...list, line]);
+  }
 
   async function find() {
-    const parts = parseMeal(description).slice(0, 15);
+    if (lines.some((l) => l.grams && !toPart(l))) return setError("A row has grams but no food.");
+    const parts = lines.flatMap((l) => toPart(l) ?? []);
     if (!parts.length) return setError("Type at least one food.");
     setBusy("Finding your foods…");
     setError("");
@@ -183,7 +211,7 @@ export function LogMeal({ day, onSaved }: { day: string; onSaved: () => void }) 
         <button className="primary" disabled={!!busy || !rows.length || !rows.every(ready)} onClick={save}>
           {busy || `Add ${round(total)} kcal to diary`}
         </button>
-        <button onClick={() => setRows(undefined)}>Change description</button>
+        <button onClick={() => setRows(undefined)}>Change foods</button>
       </>
     );
   }
@@ -208,11 +236,21 @@ export function LogMeal({ day, onSaved }: { day: string; onSaved: () => void }) 
         </>
       )}
       <p className="muted small">The photo is saved with the meal. Suggesting foods sends a small copy to your server, which does not keep it.</p>
-      <Field label="What did you eat? One food per line">
-        <textarea rows={4} value={description} placeholder={"200 g white rice\n120 g fried chicken\n2 roti canai"} onChange={(e) => setDescription(e.target.value)} />
-      </Field>
+      <div className="lines">
+        <div className="line-head" aria-hidden="true"><span>Food</span><span>Grams</span></div>
+        {lines.map((line, i) => (
+          <SwipeRow key={line.id} label={`Delete row ${i + 1}`} onDelete={() => remove((l) => l.id !== line.id)}>
+            <input aria-label={`Food ${i + 1}`} value={line.name} autoFocus={line.id === added} placeholder="e.g. white rice"
+              onChange={(e) => change(line.id, { name: e.target.value })} />
+            <input aria-label={`Grams ${i + 1}`} type="number" inputMode="decimal" min="0" step="any" value={line.grams} placeholder="g"
+              onChange={(e) => change(line.id, { grams: e.target.value })} />
+          </SwipeRow>
+        ))}
+      </div>
+      <button type="button" disabled={lines.length >= MAX_LINES} onClick={addLine}>+ Add row</button>
+      <p className="muted small">Swipe a row right to delete it. Leave grams empty to count one serving.</p>
       {error && <p className="error">{error}</p>}
-      <button className="primary" disabled={!!busy || !description.trim()} onClick={find}>{busy || "Find foods"}</button>
+      <button className="primary" disabled={!!busy || !lines.some((l) => l.name.trim())} onClick={find}>{busy || "Find foods"}</button>
     </>
   );
 }
