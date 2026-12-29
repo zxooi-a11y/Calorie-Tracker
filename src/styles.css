@@ -136,3 +136,5 @@ button.link { text-decoration:underline; font-size:12.5px; }
 .grid.four { grid-template-columns:repeat(4,1fr); gap:6px; } .grid.four input { padding:8px 6px; }
 .slide { background:#fbfafc; }
 .slide > input { align-self:start; }
+/* The emoji has no blue version, so its colours are turned round. */
+.streak.cold { background:#e3f0ff; border-color:#a8ccf5; } .streak.cold span { filter:hue-rotate(190deg) saturate(1.4); }

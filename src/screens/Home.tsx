@@ -68,7 +68,9 @@ export default function Home({ day, setDay, version, changed }: {
     <>
       <header className="top">
         <h1 className="logo">Macros</h1>
-        <span className="streak" title="Days in a row within your calorie goal">{!!data?.streak && <span role="img" aria-label="streak">🔥</span>} {data?.streak ?? 0} {!data?.streak && "days"}</span>
+        <span className={data?.streak ? "streak" : "streak cold"} title="Days in a row within your calorie goal">
+          <span role="img" aria-label={data?.streak ? "streak" : "no streak"}>🔥</span>{!!data?.streak && data.streak}
+        </span>
       </header>
 
       <div className="week">
