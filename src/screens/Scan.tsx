@@ -296,6 +296,7 @@ function toDraft(label: Label) {
     const scaled = serving !== null && size ? Math.round((serving / size) * 10000) / 100 : null;
     draft[FIELD[key]] = per === "serving" ? serving : label.per_100[key] ?? scaled;
   }
+  draft.ingredients = label.ingredients; // saved with the food, not shown
   const doubt: string[] = [...label.check, ...label.unread].map((k) => FIELD[k]);
   if (!size) doubt.push("serving_g");
   return { draft, per, doubt };

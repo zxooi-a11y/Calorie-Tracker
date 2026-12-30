@@ -65,6 +65,9 @@ ALTER TABLE foods ADD COLUMN IF NOT EXISTS owner_id integer REFERENCES users (id
 ALTER TABLE foods ADD COLUMN IF NOT EXISTS base_id integer REFERENCES foods (id) ON DELETE CASCADE;
 CREATE UNIQUE INDEX IF NOT EXISTS foods_override ON foods (owner_id, base_id) WHERE base_id IS NOT NULL;
 
+-- Read off a scanned label and kept with the food. The app does not show it.
+ALTER TABLE foods ADD COLUMN IF NOT EXISTS ingredients text;
+
 CREATE TABLE IF NOT EXISTS entries (
   id serial PRIMARY KEY,
   day date NOT NULL,

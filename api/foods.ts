@@ -53,6 +53,8 @@ export default route({
   POST: async (req, user) => {
     const food = read(req.body ?? {});
     food.source = req.body?.source === "label" ? "label" : "custom";
+    // Only set when a label is first saved, so later edits leave it alone.
+    if (food.source === "label") food.ingredients = text(req.body.ingredients, 2000) || null;
     food.owner_id = user.id;
     return (await insert(food))[0];
   },

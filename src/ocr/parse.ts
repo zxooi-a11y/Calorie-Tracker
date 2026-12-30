@@ -18,6 +18,7 @@ export interface Label {
   confirmed: Key[]; // both columns agree with the serving size
   unread: Key[]; // not found on the label
   check: Key[]; // found, but not confirmed and the columns disagree
+  ingredients: string | null; // the printed list, if it was in the photo
 }
 
 // Row names in English and Malay, loose enough for a misread letter. `not` rules out sub-rows.
@@ -187,7 +188,7 @@ function single(key: Key, amount: Amount, grams: number) {
  * How believable a layout is. Pairing a name with the next row's numbers still leaves the two columns
  * agreeing, but it rarely leaves the calories matching the protein, carbs and fat.
  */
-function plausibility(label: Label) {
+function plausibility(label: Omit<Label, "ingredients">) {
   let points = 0;
   for (const values of [label.per_serving, label.per_100]) {
     points += KEYS.filter((k) => values[k] !== null).length;
@@ -200,15 +201,44 @@ function plausibility(label: Label) {
 }
 
 export function parseLabel(words: Word[]): Label {
-  let best: Label | undefined;
+  let best: { label: Omit<Label, "ingredients">; table: ReturnType<typeof rows> } | undefined;
   for (const shape of SHAPES) {
-    const label = parseRows(rows(words, shape));
-    if (!best || plausibility(label) > plausibility(best)) best = label;
+    const table = rows(words, shape);
+    const label = parseRows(table);
+    if (!best || plausibility(label) > plausibility(best.label)) best = { label, table };
   }
-  return best!;
+  return { ...best!.label, ingredients: ingredientList(best!.table) };
 }
 
-function parseRows({ rows: table, height }: ReturnType<typeof rows>): Label {
+const HEADING = /ingred[il1]ents?|ramuan/i;
+// What tends to be printed after the list.
+const AFTER = /nutrition|pemakanan|servings?\b|hidangan|energy|tenaga|manufactured|dikilangkan|distributed|diedarkan|best before|expiry|tarikh|net\s*w|berat bersih|storage|store in|simpan/i;
+
+/** The printed ingredients, from their heading to the next gap or unrelated block. Kept as read. */
+function ingredientList({ rows: table, height }: ReturnType<typeof rows>): string | null {
+  const heads = table.flatMap((row, r) => row.flatMap((w, i) => (HEADING.test(w.text) ? [{ r, i, first: i === 0, colon: /:/.test(w.text + (row[i + 1]?.text ?? "")) }] : [])));
+  // A heading has a colon or starts its line, unlike "no artificial ingredients".
+  const head = heads.find((h) => h.colon) ?? heads.find((h) => h.first);
+  if (!head) return null;
+  // The list starts at the first heading word of the line, as in "Ingredients / Ramuan:".
+  const from = table[head.r].findIndex((w) => HEADING.test(w.text));
+  const start = table[head.r][from];
+  const left = start.x0 - height * 3;
+  const lines = [table[head.r].slice(from).map((w) => w.text).join(" ")];
+  let last = start.y;
+  for (const row of table.slice(head.r + 1)) {
+    const near = row.filter((w) => w.x0 >= left);
+    if (!near.length) continue;
+    const text = near.map((w) => w.text).join(" ");
+    if (near[0].y - last > height * 2.5 || AFTER.test(text)) break;
+    lines.push(text);
+    last = near[0].y;
+  }
+  const list = lines.join(" ").replace(/^(?:[\s:/|.,()-]*(?:ingred[il1]ents?|ramuan))+[\s:/|.,)-]*/i, "").trim();
+  return list.length > 3 ? list.slice(0, 2000) : null;
+}
+
+function parseRows({ rows: table, height }: ReturnType<typeof rows>): Omit<Label, "ingredients"> {
   const texts = table.map(rowText);
   let { size, unit } = servingSize(texts);
 
@@ -318,7 +348,7 @@ function parseRows({ rows: table, height }: ReturnType<typeof rows>): Label {
 }
 
 /** Protein, carbs and fat cannot outweigh the food, and should roughly account for its calories. */
-function sanity(label: Label) {
+function sanity(label: Omit<Label, "ingredients">) {
   const doubt = (key: Key) => {
     if (!label.check.includes(key) && !label.unread.includes(key)) label.check.push(key);
     label.confirmed = label.confirmed.filter((k) => k !== key);
