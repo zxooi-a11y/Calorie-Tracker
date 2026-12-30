@@ -20,7 +20,7 @@ export interface Food {
   fibre_100: number | null;
   sugar_100: number | null;
   sodium_100: number | null;
-  source: "kkm" | "ofc" | "cofid" | "label" | "custom";
+  source: "kkm" | "ofc" | "cofid" | "subway" | "label" | "custom";
   source_ref: string | null;
   flags: string | null;
 }

@@ -3,7 +3,7 @@ import { api, type Food } from "../api";
 import { round } from "../util";
 import { Field, NumberInput } from "../ui";
 
-export const SOURCE = { kkm: "Malaysian list", ofc: "Open-Food-Calories", cofid: "CoFID (UK)", label: "Scanned label", custom: "My food" };
+export const SOURCE = { kkm: "Malaysian list", ofc: "Open-Food-Calories", cofid: "CoFID (UK)", subway: "Subway (Singapore)", label: "Scanned label", custom: "My food" };
 
 export const describe = (f: Food) =>
   f.serving_kcal !== null && f.serving_label

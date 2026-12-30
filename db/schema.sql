@@ -52,7 +52,7 @@ CREATE TABLE IF NOT EXISTS foods (
   fibre_100 real,
   sugar_100 real,
   sodium_100 real,              -- mg
-  source text NOT NULL,         -- kkm | ofc | cofid | label | custom
+  source text NOT NULL,         -- kkm | ofc | cofid | subway | label | custom
   source_ref text,
   flags text,
   edited boolean NOT NULL DEFAULT false,
